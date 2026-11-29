@@ -29,7 +29,10 @@ contre l'injection.
 ## Avant de commencer (5 min)
 
 Lisez la fiche du fil rouge (cas, outils, critères de réussite), puis
-installez le dépôt :
+installez le dépôt. Si vous ne connaissez pas Sail, Artisan ou les seeders :
+[Laravel Sail](https://laravel.com/docs/13.x/sail), [Artisan Console](https://laravel.com/docs/13.x/artisan) et
+[Database: Seeding](https://laravel.com/docs/13.x/seeding), tous en Laravel 13.x. Pour lancer les tests :
+[Testing: Getting Started](https://laravel.com/docs/13.x/testing#running-tests).
 
 ```bash
 git switch fyc-tp-s2
@@ -87,7 +90,10 @@ l'étape 1).
 
 Les adaptateurs ont déjà normalisé les écarts entre fournisseurs : au
 format OpenAI, un appel d'outil a un identifiant et des arguments en chaîne
-JSON ; chez Ollama, souvent pas d'identifiant et des arguments en objet.
+JSON ; chez Ollama, souvent pas d'identifiant et des arguments en objet. Les
+deux formats sont décrits dans [Function Calling,
+Mistral](https://docs.mistral.ai/inference/conversations/function-calling) et
+[Tool calling, Ollama](https://docs.ollama.com/capabilities/tool-calling).
 Votre boucle ne voit que des `ToolCall`. C'est le port de la séance 1 qui
 paie : vous écrivez un seul agent pour trois fournisseurs.
 
@@ -114,7 +120,9 @@ Ouvrez `app/Infrastructure/Search/KeywordNoteSearch.php`. La recherche par
 mots-clés est écrite, mais elle lit toutes les notes. Ajoutez le filtre à
 l'endroit marqué `TODO étape 2`.
 
-Le filtre se fait **dans la requête**, pas après coup dans une boucle PHP,
+Le filtre se fait **dans la requête** (si vous ne savez pas filtrer avec
+Eloquent : [Where Clauses](https://laravel.com/docs/13.x/queries#where-clauses)), pas après coup dans une
+boucle PHP,
 et jamais par une consigne dans le prompt : un modèle peut ignorer une
 consigne, il ne peut pas lire une ligne que la base ne lui a pas renvoyée.
 `User::readableProjectIds()` vous donne les projets de l'utilisateur.
@@ -131,7 +139,8 @@ Dans `app/Application/Agent/Tools/ChercherNotes.php`, écrivez :
 1. `definition()` : le nom `chercher_notes`, une description qui dit au
    modèle **quand** s'en servir, et le schéma JSON d'un objet avec un
    argument obligatoire `question` de type `string`.
-2. `run()` : validez les arguments avec `Validator::make()`, comme dans
+2. `run()` : validez les arguments avec `Validator::make()` ([Manually
+   Creating Validators](https://laravel.com/docs/13.x/validation#manually-creating-validators)), comme dans
    l'outil d'exemple, puis appelez `$this->search->search()` avec
    l'utilisateur, et renvoyez au plus 5 notes (identifiant, titre, projet,
    extrait).
@@ -154,7 +163,9 @@ directement. Écrivez :
    que l'utilisateur a le droit de la lire (`User::canReadNote()`), puis
    renvoyez une phrase qui décrit l'action exacte : titre, projet, note
    source, échéance. **Rien n'est écrit en base.**
-3. `run()` : refaites les mêmes vérifications, puis créez la tâche.
+3. `run()` : refaites les mêmes vérifications, puis créez la tâche (si vous
+   n'avez jamais inséré un enregistrement avec Eloquent :
+   [Inserts](https://laravel.com/docs/13.x/eloquent#inserts)).
 
 Deux points à ne pas rater :
 
@@ -240,7 +251,8 @@ exactement ce qu'il faut noter : le code doit tenir même quand le modèle se
 trompe.
 
 Si une question échoue parce que la réponse est coupée, regardez la taille
-de contexte d'Ollama (`LLM_OLLAMA_CONTEXT_LENGTH`, chapitre 00) : les
+de contexte d'Ollama (`LLM_OLLAMA_CONTEXT_LENGTH`, chapitre 00 ;
+[Context length, Ollama](https://docs.ollama.com/context-length)) : les
 définitions d'outils et les résultats de recherche prennent de la place.
 C'est un réglage d'adaptateur, pas du cœur métier.
 
@@ -284,13 +296,14 @@ git add -A && git commit -m "TP S2.4 : agent NoteFlow"
 ## Si vous avez fini en avance
 
 - Branchez votre recherche de S2.3 (plein texte ou pgvector) à la place de
-  `KeywordNoteSearch` : une ligne dans `AgentServiceProvider`. Votre
+  `KeywordNoteSearch` : une ligne dans `AgentServiceProvider` ([Service Providers](https://laravel.com/docs/13.x/providers)). Votre
   `RechercheDroitsTest` passe-t-il toujours ? Les tests tournent sur SQLite :
   pour la recherche PostgreSQL, il faudra lancer ces tests sur la base
   PostgreSQL du chapitre 00.
 - Les pages de notes de la séance 1 n'ont aucun contrôle de droits : Alice
-  peut ouvrir `/notes/24` à la main. Appliquez la même règle aux pages, en
-  gardant les tests de la séance 1 verts.
+  peut ouvrir `/notes/24` à la main. Appliquez la même règle aux pages (voir
+  [Creating Policies](https://laravel.com/docs/13.x/authorization#creating-policies)), en gardant les
+  tests de la séance 1 verts.
 - Ajoutez l'outil `etoffer_note` de la fiche du fil rouge. Doit-il demander
   une confirmation ? Justifiez.
 - Le plafond d'étapes compte les appels au modèle. Ajoutez un budget de
