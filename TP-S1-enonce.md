@@ -22,7 +22,9 @@ pourquoi, puis de réorganiser le code pour qu'elles deviennent simples.
 
 Regardez la vidéo « Un port, deux fournisseurs, une ligne de config ».
 
-Puis vérifiez votre point de départ :
+Puis vérifiez votre point de départ. Si vous ne connaissez pas Sail ni
+Artisan : [Laravel Sail, Laravel 13.x](https://laravel.com/docs/13.x/sail) et
+[Artisan Console, Laravel 13.x](https://laravel.com/docs/13.x/artisan).
 
 ```bash
 cp .env.example .env
@@ -46,7 +48,8 @@ mémoire : voir la section « le premier appel à Ollama est lent » du
    interne : ce sont eux qui vous disent que la réorganisation n'a rien cassé.
 2. La migration ne se modifie pas non plus. Un changement d'architecture ne
    touche pas la base de données.
-3. **Aucun SDK d'IA.** Uniquement le client HTTP de Laravel.
+3. **Aucun SDK d'IA.** Uniquement le client HTTP de Laravel (si vous ne le
+   connaissez pas : [HTTP Client, Laravel 13.x](https://laravel.com/docs/13.x/http-client)).
 4. À la fin, `./vendor/bin/sail artisan test` est toujours vert.
 
 ## Ce qui vous est fourni
@@ -74,7 +77,8 @@ le vocabulaire de tout le TP.
 ### Étape 1 : diagnostiquer (8 min)
 
 Ouvrez `app/Http/Controllers/NoteController.php` et lisez les méthodes
-`summarize()` et `suggestTags()`. Notez tout ce qui vous dérange, et pour
+`summarize()` et `suggestTags()` (si les contrôleurs de Laravel ne vous disent
+rien : [Controllers, Laravel 13.x](https://laravel.com/docs/13.x/controllers)). Notez tout ce qui vous dérange, et pour
 chaque point, répondez à la question : **qu'est-ce que cela m'empêche de
 faire ?**
 
@@ -101,9 +105,16 @@ constructeur. C'est le seul endroit du projet où l'on trouve un
 
 Les deux adaptateurs réseau ont trois gardes que le code de départ n'a pas :
 un `timeout()`, une erreur HTTP transformée en `LlmCallFailed`, et une
-vérification de la forme de la réponse avant de la lire.
+vérification de la forme de la réponse avant de la lire. Le délai se règle
+comme expliqué dans [Timeout](https://laravel.com/docs/13.x/http-client#timeout), et les erreurs HTTP se
+traitent comme dans [Error Handling](https://laravel.com/docs/13.x/http-client#error-handling). Pour le
+format des requêtes et des réponses : [Chat Completions, API
+Mistral](https://docs.mistral.ai/api/endpoint/chat) pour `HttpLlmAdapter`,
+[Generate a chat message, Ollama](https://docs.ollama.com/api/chat) pour
+`OllamaAdapter`.
 
-Ollama expose aussi une API compatible OpenAI (`/v1/chat/completions`). On
+Ollama expose aussi une API compatible OpenAI (`/v1/chat/completions`, voir
+[OpenAI compatibility, Ollama](https://docs.ollama.com/api/openai-compatibility)). On
 pourrait donc le brancher sur `HttpLlmAdapter`. On garde un adaptateur à part
 parce que le contrat n'est pas tout à fait le même : Ollama ne prend pas en
 charge tous les paramètres d'OpenAI, et sa fenêtre de contexte (4096 tokens
@@ -112,7 +123,9 @@ par défaut) se règle de son côté.
 ### Étape 3 : sortir le cœur métier et brancher par la configuration (12 min)
 
 1. Créez deux cas d'usage dans `app/Application/` : `SummarizeNote` et
-   `SuggestTags`. Chacun reçoit un `LlmPort` par son constructeur, envoie la
+   `SuggestTags`. Chacun reçoit un `LlmPort` par son constructeur (Laravel
+   fournit lui-même l'instance : [Zero Configuration
+   Resolution](https://laravel.com/docs/13.x/container#zero-configuration-resolution)), envoie la
    consigne en `Message::system()` et la note en `Message::user()`, puis
    enregistre le résultat. Le plafond de cinq tags reste vérifié par le code,
    pas confié au modèle.
@@ -120,13 +133,16 @@ par défaut) se règle de son côté.
    `resources/prompts/summarize-note/v1.md` et
    `resources/prompts/suggest-tags/v1.md`. La version servie se choisit dans
    la configuration.
-3. Créez `config/llm.php` : le fournisseur (`LLM_PROVIDER`, qui vaut `fake`
+3. Créez `config/llm.php` (si vous ne connaissez pas les fichiers de
+   configuration : [Configuration, Laravel 13.x](https://laravel.com/docs/13.x/configuration)) : le fournisseur (`LLM_PROVIDER`, qui vaut `fake`
    par défaut), puis l'URL, la clé, le modèle et le délai de chaque
    adaptateur, puis la version de chaque prompt.
 4. **Épinglez le modèle** : un identifiant daté, pas un alias comme
    `mistral-small-latest`, qui change de modèle sans prévenir.
 5. Dans un service provider, liez `LlmPort` à l'adaptateur choisi par
-   `config('llm.provider')`.
+   `config('llm.provider')` : [Service Providers, Laravel
+   13.x](https://laravel.com/docs/13.x/providers) et [Binding Interfaces to
+   Implementations](https://laravel.com/docs/13.x/container#binding-interfaces-to-implementations).
 6. Le contrôleur ne fait plus que du HTTP : recevoir la requête, appeler le cas
    d'usage, attraper `LlmCallFailed` pour afficher un message lisible,
    renvoyer une réponse.
@@ -134,14 +150,17 @@ par défaut) se règle de son côté.
 Deux pièges :
 
 - `env()` ne s'appelle jamais ailleurs que dans un fichier de `config/`.
-  Cherchez pourquoi : la réponse tient au cache de configuration.
+  Cherchez pourquoi : la réponse tient au cache de configuration
+  ([Configuration Caching](https://laravel.com/docs/13.x/configuration#configuration-caching)).
 - Le contenu de la note ne doit jamais être concaténé dans la consigne. Deux
   messages, deux rôles.
 
 ### Étape 4 : mettre la doublure au travail (8 min)
 
-Écrivez `tests/Feature/NoteAiFailureTest.php`. Remplacez le fournisseur par
-une doublure en panne :
+Écrivez `tests/Feature/NoteAiFailureTest.php` (si vous n'avez jamais écrit de
+test de fonctionnalité : [HTTP Tests, Laravel 13.x](https://laravel.com/docs/13.x/http-tests)). Remplacez
+le fournisseur par une doublure en panne, comme décrit dans
+[Mocking Objects](https://laravel.com/docs/13.x/mocking#mocking-objects) :
 
 ```php
 $this->app->instance(LlmPort::class, FakeLlmAdapter::failing());
@@ -179,7 +198,9 @@ ce qui reste vrai partout.
 ## Si vous avez fini en avance
 
 Le contrôleur de départ contient une quinzaine d'autres défauts : validation
-écrite à la main, logique métier dans les vues, notes chargées en mémoire
-avant d'être filtrées en PHP, suppression par une requête GET, données
-utilisateur envoyées dans les logs... Corrigez-en autant que vous pouvez, en
-gardant les tests verts.
+écrite à la main ([Form Request
+Validation](https://laravel.com/docs/13.x/validation#form-request-validation)), logique métier dans les
+vues, notes chargées en mémoire avant d'être filtrées en PHP
+([Eloquent](https://laravel.com/docs/13.x/eloquent)), suppression par une requête GET
+([Routing](https://laravel.com/docs/13.x/routing)), données utilisateur envoyées dans les logs...
+Corrigez-en autant que vous pouvez, en gardant les tests verts.
