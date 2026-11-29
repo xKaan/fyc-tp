@@ -1,10 +1,10 @@
 # Le même outil, avec et sans SDK
 
-Encart de la séquence S2.1 (5 min de lecture). Vous avez lu et complété un
-outil écrit à la main. Voici le même outil, d'abord tel que le dépôt le
-définit, puis avec le Laravel AI SDK et avec Spring AI. Le but n'est pas de
-choisir : c'est de repérer ce que le SDK écrit à votre place, et ce qui reste
-à votre charge.
+Encart de la séquence S2.1 (5 min de lecture). Vous avez lu un outil écrit
+à la main, et vous en écrirez un second au TP S2.4 (`chercher_notes`). Voici
+le même outil, d'abord tel que le dépôt le définit, puis avec le Laravel AI
+SDK et avec Spring AI. Le but n'est pas de choisir : c'est de repérer ce
+que le SDK écrit à votre place, et ce qui reste à votre charge.
 
 Les extraits sont adaptés de la documentation et **ne sont pas exécutés** :
 `$this->tachesOuvertes()` et `taches.ouvertesLisiblesPar()` sont des méthodes
