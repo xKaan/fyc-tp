@@ -19,9 +19,12 @@ Composer n'est nécessaire.
 
 ## Installation
 
+Décompressez l'archive `fyc-tp.zip` fournie dans le dossier du chapitre.
+Elle contient le dépôt git complet : chaque séance a sa branche.
+
 ```bash
-git clone https://github.com/xKaan/fyc-tp.git
 cd fyc-tp
+git switch fyc-tp-s1
 cp .env.example .env
 ```
 
