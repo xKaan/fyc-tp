@@ -12,6 +12,7 @@ use App\Domain\Ports\Role;
 use App\Domain\Ports\ToolCall;
 use App\Domain\Ports\ToolCallingPort;
 use App\Domain\Ports\ToolDefinition;
+use App\Domain\Ports\Usage;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -65,7 +66,8 @@ final class HttpLlmAdapter implements LlmPort, ToolCallingPort
             ], $tools);
         }
 
-        $message = $this->post($corps)->json('choices.0.message');
+        $reponse = $this->post($corps);
+        $message = $reponse->json('choices.0.message');
 
         if (! is_array($message)) {
             throw LlmCallFailed::unexpectedPayload('http');
@@ -93,7 +95,12 @@ final class HttpLlmAdapter implements LlmPort, ToolCallingPort
             throw LlmCallFailed::unexpectedPayload('http');
         }
 
-        return AssistantTurn::of($texte, $appels);
+        return AssistantTurn::of(
+            $texte,
+            $appels,
+            $reponse->json('model'),
+            new Usage((int) $reponse->json('usage.prompt_tokens'), (int) $reponse->json('usage.completion_tokens')),
+        );
     }
 
     /** @param  array<string, mixed>  $corps */
@@ -108,7 +115,9 @@ final class HttpLlmAdapter implements LlmPort, ToolCallingPort
         }
 
         if ($reponse->failed()) {
-            throw LlmCallFailed::rejected('http', $reponse->status());
+            throw LlmCallFailed::rejected('http', $reponse->status(), $reponse->header('Retry-After'), [
+                $reponse->json('error.code'), $reponse->json('error.type'),
+            ]);
         }
 
         return $reponse;

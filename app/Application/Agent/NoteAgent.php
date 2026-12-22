@@ -10,6 +10,7 @@ use App\Domain\Ports\Message;
 use App\Domain\Ports\ToolCallingPort;
 use App\Models\PendingAction;
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Cas d'usage : l'agent de NoteFlow répond à une question de l'utilisateur.
@@ -28,8 +29,12 @@ final class NoteAgent
         private readonly int $maxSteps,
     ) {}
 
-    /** @throws LlmCallFailed */
-    public function ask(string $question, User $user): AgentAnswer
+    /**
+     * @param  ?string  $idempotencyKey  la même pour tous les rejeux d'une demande
+     *
+     * @throws LlmCallFailed
+     */
+    public function ask(string $question, User $user, ?string $idempotencyKey = null): AgentAnswer
     {
         $messages = [Message::system($this->prompt->text), Message::user($question)];
         $sources = [];
@@ -56,9 +61,12 @@ final class NoteAgent
                         if ($tool instanceof RequiresApproval) {
                             $description = $tool->describe($call->arguments, $user);
 
-                            return AgentAnswer::awaitingApproval(PendingAction::propose($user, $call, $description), $step);
+                            return AgentAnswer::awaitingApproval(PendingAction::propose($user, $call, $description, $idempotencyKey), $step);
                         }
 
+                        // À FAIRE (étape 3) : écrire une ligne « outil.appel » avec
+                        // le nom de l'outil et sa durée en duree_ms. Ni les
+                        // arguments ni le résultat.
                         $result = $tool->run($call->arguments, $user);
                     } catch (InvalidToolArguments $e) {
                         // L'erreur repart au modèle, qui peut corriger son appel.

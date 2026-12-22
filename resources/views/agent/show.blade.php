@@ -13,6 +13,17 @@
         <p><button>Demander</button></p>
     </form>
 
+    @if (session('sans_ia'))
+        <div class="note">
+            <p><strong>L'IA est indisponible.</strong> Voici les notes trouvées par la recherche, sans synthèse.</p>
+            <ul>
+                @foreach (session('sans_ia') as $note)
+                    <li><a href="{{ route('notes.show', $note->noteId) }}">{{ $note->title }}</a></li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @if ($answer)
         <div class="note">
             <p><strong>{{ $answer['question'] }}</strong></p>

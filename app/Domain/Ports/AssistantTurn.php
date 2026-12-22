@@ -14,6 +14,8 @@ final class AssistantTurn
     private function __construct(
         public readonly ?string $text,
         public readonly array $toolCalls,
+        public readonly ?string $model = null,
+        public readonly Usage $usage = new Usage,
     ) {}
 
     public static function text(string $text): self
@@ -27,9 +29,9 @@ final class AssistantTurn
     }
 
     /** Pour un adaptateur qui reçoit à la fois du texte et des appels d'outils. */
-    public static function of(?string $text, array $calls): self
+    public static function of(?string $text, array $calls, ?string $model = null, Usage $usage = new Usage): self
     {
-        return new self($text, array_values($calls));
+        return new self($text, array_values($calls), $model, $usage);
     }
 
     public function hasToolCalls(): bool
