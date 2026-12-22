@@ -15,8 +15,8 @@ final class AssignRequestId
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // À FAIRE (étape 1) : ajouter au contexte de Laravel une clé
-        // « request_id » avec un identifiant unique (Str::uuid()).
+        Context::add('request_id', (string) Str::uuid());
+
         return $next($request);
     }
 }

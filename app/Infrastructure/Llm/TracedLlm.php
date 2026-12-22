@@ -26,12 +26,43 @@ final class TracedLlm implements ToolCallingPort
 
     public function next(array $messages, array $tools): AssistantTurn
     {
-        // À FAIRE (étape 2) : appeler $this->suivant->next() et écrire une
-        // ligne Log « llm.appel » avec : fournisseur, modele_demande, prompt
-        // (nom@version), resultat (ok ou echec) et duree_ms. En cas de succès,
-        // ajouter modele_servi, tokens_entree, tokens_sortie et cout_usd (prix
-        // dans config/ia.php). En cas d'échec, niveau warning, ajouter erreur,
-        // puis relancer l'exception.
-        throw new \LogicException('TracedLlm::next() reste à écrire.');
+        $debut = hrtime(true);
+
+        try {
+            $tour = $this->suivant->next($messages, $tools);
+        } catch (LlmCallFailed $e) {
+            $this->ecrire('warning', $debut, ['resultat' => 'echec', 'erreur' => $e->getMessage()]);
+
+            throw $e;
+        }
+
+        $this->ecrire('info', $debut, [
+            'resultat' => 'ok',
+            'modele_servi' => $tour->model,
+            'tokens_entree' => $tour->usage->inputTokens,
+            'tokens_sortie' => $tour->usage->outputTokens,
+            'cout_usd' => $this->cout($tour->usage),
+        ]);
+
+        return $tour;
+    }
+
+    /** @param  array<string, mixed>  $champs */
+    private function ecrire(string $gravite, int $debut, array $champs): void
+    {
+        Log::$gravite('llm.appel', [
+            'fournisseur' => $this->fournisseur,
+            'modele_demande' => $this->modeleDemande,
+            'prompt' => $this->prompt->name.'@'.$this->prompt->version,
+            ...$champs,
+            'duree_ms' => (int) ((hrtime(true) - $debut) / 1_000_000),
+        ]);
+    }
+
+    private function cout(Usage $usage): float
+    {
+        $prix = config("ia.prix.{$this->fournisseur}");
+
+        return round(($usage->inputTokens * $prix['entree'] + $usage->outputTokens * $prix['sortie']) / 1_000_000, 6);
     }
 }
