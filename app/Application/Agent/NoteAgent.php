@@ -64,10 +64,10 @@ final class NoteAgent
                             return AgentAnswer::awaitingApproval(PendingAction::propose($user, $call, $description, $idempotencyKey), $step);
                         }
 
-                        // À FAIRE (étape 3) : écrire une ligne « outil.appel » avec
-                        // le nom de l'outil et sa durée en duree_ms. Ni les
-                        // arguments ni le résultat.
+                        $debut = hrtime(true);
                         $result = $tool->run($call->arguments, $user);
+                        // Le nom et la durée, jamais les arguments ni le résultat.
+                        Log::info('outil.appel', ['outil' => $call->name, 'duree_ms' => (int) ((hrtime(true) - $debut) / 1_000_000)]);
                     } catch (InvalidToolArguments $e) {
                         // L'erreur repart au modèle, qui peut corriger son appel.
                         $result = ToolResult::error($e->getMessage());
