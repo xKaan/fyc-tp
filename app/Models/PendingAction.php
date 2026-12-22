@@ -21,23 +21,30 @@ class PendingAction extends Model
 
     public const CANCELLED = 'cancelled';
 
-    protected $fillable = ['user_id', 'tool', 'arguments', 'description', 'status'];
+    protected $fillable = ['user_id', 'tool', 'arguments', 'description', 'status', 'idempotency_key'];
 
     protected function casts(): array
     {
         return ['arguments' => 'array'];
     }
 
-    /** Enregistre la demande du modèle telle quelle, avec la phrase montrée à l'utilisateur. */
-    public static function propose(User $user, ToolCall $call, string $description): self
+    /**
+     * Enregistre la demande du modèle telle quelle, avec la phrase montrée à
+     * l'utilisateur. Avec une clé, un rejeu rend la demande déjà enregistrée.
+     */
+    public static function propose(User $user, ToolCall $call, string $description, ?string $idempotencyKey = null): self
     {
-        return self::create([
+        $attributs = [
             'user_id' => $user->id,
             'tool' => $call->name,
             'arguments' => $call->arguments,
             'description' => $description,
             'status' => self::PENDING,
-        ]);
+        ];
+
+        return $idempotencyKey === null
+            ? self::create($attributs)
+            : self::firstOrCreate(['idempotency_key' => $idempotencyKey], $attributs);
     }
 
     /** @return BelongsTo<User, $this> */

@@ -12,6 +12,7 @@ use App\Domain\Ports\Role;
 use App\Domain\Ports\ToolCall;
 use App\Domain\Ports\ToolCallingPort;
 use App\Domain\Ports\ToolDefinition;
+use App\Domain\Ports\Usage;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -67,7 +68,8 @@ final class OllamaAdapter implements LlmPort, ToolCallingPort
             ], $tools);
         }
 
-        $message = $this->post($corps)->json('message');
+        $reponse = $this->post($corps);
+        $message = $reponse->json('message');
 
         if (! is_array($message)) {
             throw LlmCallFailed::unexpectedPayload('ollama');
@@ -100,7 +102,12 @@ final class OllamaAdapter implements LlmPort, ToolCallingPort
             throw LlmCallFailed::unexpectedPayload('ollama');
         }
 
-        return AssistantTurn::of($texte, $appels);
+        return AssistantTurn::of(
+            $texte,
+            $appels,
+            $reponse->json('model'),
+            new Usage((int) $reponse->json('prompt_eval_count'), (int) $reponse->json('eval_count')),
+        );
     }
 
     /**
@@ -156,7 +163,7 @@ final class OllamaAdapter implements LlmPort, ToolCallingPort
         }
 
         if ($reponse->failed()) {
-            throw LlmCallFailed::rejected('ollama', $reponse->status());
+            throw LlmCallFailed::rejected('ollama', $reponse->status(), $reponse->header('Retry-After'));
         }
 
         return $reponse;

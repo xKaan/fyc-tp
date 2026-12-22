@@ -12,6 +12,12 @@ use App\Application\Agent\Tools\ListerTachesOuvertes;
 use App\Domain\Ports\LlmPort;
 use App\Domain\Ports\NoteSearch;
 use App\Domain\Ports\ToolCallingPort;
+use App\Infrastructure\Llm\CoupeCircuit;
+use App\Infrastructure\Llm\OllamaAdapter;
+use App\Infrastructure\Llm\PanneLlm;
+use App\Infrastructure\Llm\RepliLlm;
+use App\Infrastructure\Llm\RetryLlm;
+use App\Infrastructure\Llm\TracedLlm;
 use App\Infrastructure\Prompts\PromptFiles;
 use App\Infrastructure\Search\KeywordNoteSearch;
 use App\Infrastructure\Search\PgvectorNoteSearch;
@@ -31,9 +37,28 @@ class AgentServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Les trois adaptateurs implémentent les deux ports : le fournisseur
-        // de l'agent est celui choisi par LLM_PROVIDER, sans autre réglage.
-        $this->app->bind(ToolCallingPort::class, fn (Application $app): ToolCallingPort => $app->make(LlmPort::class));
+        // L'agent passe par le repli, et chaque niveau par son retry et son
+        // circuit. Niveau 1 : le fournisseur de LLM_PROVIDER. Niveau 2 :
+        // Ollama, seulement si le niveau 1 est le fournisseur en ligne.
+        $this->app->bind(ToolCallingPort::class, function (Application $app): ToolCallingPort {
+            $panne = config('resilience.panne');
+
+            $niveaux = [$this->niveau(
+                (string) config('llm.provider'),
+                $panne ? PanneLlm::toujours((int) $panne) : $app->make(LlmPort::class),
+            )];
+
+            if (config('llm.provider') === 'http') {
+                $niveaux[] = $this->niveau('ollama', new OllamaAdapter(
+                    (string) config('llm.ollama.host'),
+                    (string) config('llm.ollama.model'),
+                    (int) config('llm.ollama.timeout'),
+                    config('llm.ollama.context_length'),
+                ));
+            }
+
+            return new RepliLlm($niveaux);
+        });
 
         $this->app->bind(NoteSearch::class, function (Application $app): NoteSearch {
             $recherche = config('noteflow.search');
@@ -62,5 +87,22 @@ class AgentServiceProvider extends ServiceProvider
             $app->make(Toolbox::class),
             (int) config('noteflow.agent.max_steps'),
         ));
+    }
+
+    /** @return array{ToolCallingPort, CoupeCircuit} */
+    private function niveau(string $nom, ToolCallingPort $llm): array
+    {
+        // Le journal est contre l'adaptateur : une ligne par appel, retries compris.
+        $trace = new TracedLlm(
+            $llm,
+            $this->app->make(PromptFiles::class)->load('note-agent', (string) config('llm.prompts.note-agent')),
+            $nom === 'http' ? 'en-ligne' : 'local',
+            (string) config("llm.{$nom}.model", $nom),
+        );
+
+        return [
+            new RetryLlm($trace, (int) config('resilience.essais')),
+            new CoupeCircuit($nom, (int) config('resilience.seuil'), (int) config('resilience.pause')),
+        ];
     }
 }

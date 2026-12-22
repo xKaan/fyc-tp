@@ -10,6 +10,7 @@ use App\Application\Agent\ConfirmPendingAction;
 use App\Application\Agent\InvalidToolArguments;
 use App\Application\Agent\NoteAgent;
 use App\Domain\Ports\LlmCallFailed;
+use App\Domain\Ports\NoteSearch;
 use App\Models\Note;
 use App\Models\PendingAction;
 use Illuminate\Contracts\View\View;
@@ -29,14 +30,17 @@ class AgentController extends Controller
         return view('agent.show', ['answer' => $request->session()->get('agent')]);
     }
 
-    public function ask(Request $request, NoteAgent $agent): RedirectResponse
+    public function ask(Request $request, NoteAgent $agent, NoteSearch $search): RedirectResponse
     {
         $question = $request->validate(['question' => ['required', 'string', 'max:500']])['question'];
 
         try {
             $answer = $agent->ask($question, $request->user());
         } catch (LlmCallFailed) {
-            return redirect()->route('agent.show')->withInput()->withErrors(['ai' => self::AI_UNAVAILABLE]);
+            // Niveau 3 : sans IA. La recherche garde le filtre par droits.
+            return redirect()->route('agent.show')->withInput()
+                ->withErrors(['ai' => self::AI_UNAVAILABLE])
+                ->with('sans_ia', $search->search($question, $request->user()));
         }
 
         return redirect()->route('agent.show')->with('agent', $this->present($question, $answer));
