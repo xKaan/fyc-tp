@@ -14,6 +14,12 @@
         <testsuite name="Tp2">
             <directory>tests/Tp2</directory>
         </testsuite>
+        <testsuite name="Tp3">
+            <directory>tests/Tp3</directory>
+        </testsuite>
+        <testsuite name="Tp4">
+            <directory>tests/Tp4</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

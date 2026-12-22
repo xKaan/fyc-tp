@@ -98,6 +98,10 @@ final class NoteAgent
             return AgentAnswer::dontKnow($step);
         }
 
+        // Une image Markdown est chargée à l'affichage : son adresse peut emporter
+        // des données. Aucune ne sort, quel que soit l'endroit qui affiche la réponse.
+        $text = (string) preg_replace('/!\[[^\]]*\]\([^)]*\)/', '', $text);
+
         return AgentAnswer::answered(trim($text), $cited, $step);
     }
 }

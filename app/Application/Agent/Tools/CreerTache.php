@@ -84,7 +84,8 @@ final class CreerTache implements RequiresApproval
     private function check(array $arguments, User $user): array
     {
         $validator = Validator::make($arguments, [
-            'titre' => ['required', 'string', 'min:3', 'max:120'],
+            // Pas d'adresse dans un titre : une note piégée pourrait y placer des données.
+            'titre' => ['required', 'string', 'min:3', 'max:120', 'not_regex:~(https?://|!\[|\]\()~i'],
             'note_id' => ['required', 'integer'],
             'echeance' => ['nullable', 'date_format:Y-m-d'],
         ]);
