@@ -120,6 +120,10 @@ parce que le contrat n'est pas tout à fait le même : Ollama ne prend pas en
 charge tous les paramètres d'OpenAI, et sa fenêtre de contexte (4096 tokens
 par défaut) se règle de son côté.
 
+**Résultat attendu** : les trois classes existent et les 10 tests de départ sont toujours
+verts. Ils ne passent pas encore par vos adaptateurs : le contrôleur n'est
+rebranché qu'à l'étape 3.
+
 ### Étape 3 : sortir le cœur métier et brancher par la configuration (12 min)
 
 1. Créez deux cas d'usage dans `app/Application/` : `SummarizeNote` et
@@ -155,6 +159,13 @@ Deux pièges :
 - Le contenu de la note ne doit jamais être concaténé dans la consigne. Deux
   messages, deux rôles.
 
+**Résultat attendu** : les 10 tests de départ restent verts, sans avoir été modifiés, et
+cette commande ne liste que `HttpLlmAdapter.php` et `OllamaAdapter.php` :
+
+```bash
+grep -rl 'Http::' app
+```
+
 ### Étape 4 : mettre la doublure au travail (8 min)
 
 Écrivez `tests/Feature/NoteAiFailureTest.php` (si vous n'avez jamais écrit de
@@ -177,12 +188,18 @@ Ces tests étaient **impossibles à écrire** sur le code de départ. Prenez une
 minute pour comprendre pourquoi votre réorganisation les rend possibles. La
 doublure vous servira dans tous les TP suivants.
 
+**Résultat attendu** : vos nouveaux tests sont verts, en plus des 10 de départ. Le nombre
+total dépend de ce que vous avez écrit ; le corrigé ajoute par exemple 4 tests
+de panne et 3 tests de `SummarizeNote`.
+
 ### Étape 5 : comparer (5 min)
 
 Remplissez la colonne « Mon code » de
 [grille-comparative.md](grille-comparative.md), puis lisez la grille remplie
 sur la branche corrigée : ce que le Laravel AI SDK et Spring AI imposent, et
 ce qui reste vrai partout.
+
+**Résultat attendu** : la colonne « Mon code » de la grille n'a plus de case vide.
 
 ## Ce qui est évalué
 
