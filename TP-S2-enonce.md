@@ -132,6 +132,9 @@ Test : `./vendor/bin/sail artisan test tests/Tp2/RechercheDroitsTest.php`
 Un des tests vérifie qu'une note sans projet ne sort jamais. Votre filtre
 le garantit-il sans ligne de plus ? Cherchez pourquoi.
 
+**Résultat attendu** : les 4 tests de `RechercheDroitsTest` passent (avant : 3 sont rouges).
+Sur toute la suite, 63 tests sont verts et 28 restent rouges.
+
 ### Étape 3 : l'outil `chercher_notes` (8 min)
 
 Dans `app/Application/Agent/Tools/ChercherNotes.php`, écrivez :
@@ -151,6 +154,9 @@ aura le droit de citer**. Aucun résultat n'est pas une erreur : renvoyez une
 liste vide et un message.
 
 Test : `tests/Tp2/ChercherNotesTest.php`
+
+**Résultat attendu** : les 5 tests de `ChercherNotesTest` passent.
+Sur toute la suite, 68 tests sont verts et 23 restent rouges.
 
 ### Étape 4 : l'outil `creer_tache` et sa confirmation (10 min)
 
@@ -176,6 +182,9 @@ Deux points à ne pas rater :
   « Confirmer », l'utilisateur a pu quitter le projet.
 
 Test : `tests/Tp2/CreerTacheTest.php`
+
+**Résultat attendu** : les 7 tests de `CreerTacheTest` passent.
+Sur toute la suite, 75 tests sont verts et 16 restent rouges.
 
 ### Étape 5 : la boucle (15 min)
 
@@ -229,6 +238,9 @@ Test : `tests/Tp2/NoteAgentTest.php`, puis toute la suite :
 ./vendor/bin/sail artisan test
 ```
 
+**Résultat attendu** : les 11 tests de `NoteAgentTest` passent, et la suite entière est
+verte : 91 tests.
+
 ### Étape 6 : essayer pour de vrai et tenir un journal (6 min)
 
 Ouvrez http://localhost/connexion, connectez-vous en Alice, puis allez sur
@@ -256,6 +268,11 @@ de contexte d'Ollama (`LLM_OLLAMA_CONTEXT_LENGTH`, chapitre 00 ;
 définitions d'outils et les résultats de recherche prennent de la place.
 C'est un réglage d'adaptateur, pas du cœur métier.
 
+**Résultat attendu** : à chaque question, la page affiche soit une réponse qui cite une
+note, soit « Je ne sais pas », soit une action à confirmer. Le texte varie d'un
+essai à l'autre. En Alice, la question 2 ne cite jamais une note du projet
+Infra. Votre journal a une entrée par question.
+
 ### Étape 7 : vos cinq premiers cas de référence (10 min)
 
 Transformez votre journal en cinq cas dans
@@ -278,6 +295,8 @@ Versionnez votre travail :
 ```bash
 git add -A && git commit -m "TP S2.4 : agent NoteFlow"
 ```
+
+**Résultat attendu** : cinq cas remplis dans `cas-de-reference.md`, et un commit.
 
 ## Ce qui est évalué
 
