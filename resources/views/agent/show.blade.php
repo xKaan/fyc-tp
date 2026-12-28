@@ -18,7 +18,8 @@
             <p><strong>L'IA est indisponible.</strong> Voici les notes trouvées par la recherche, sans synthèse.</p>
             <ul>
                 @foreach (session('sans_ia') as $note)
-                    <li><a href="{{ route('notes.show', $note->noteId) }}">{{ $note->title }}</a></li>
+                    {{-- data_get : la session, enregistrée en JSON, rend des tableaux et non des objets. --}}
+                    <li><a href="{{ route('notes.show', data_get($note, 'noteId')) }}">{{ data_get($note, 'title') }}</a></li>
                 @endforeach
             </ul>
         </div>
